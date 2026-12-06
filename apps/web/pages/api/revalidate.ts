@@ -1,9 +1,16 @@
+import { createHash, timingSafeEqual } from 'crypto'
 import { NextApiRequest, NextApiResponse } from 'next'
+
+function safeEqual(a: unknown, b: string | undefined) {
+  if (typeof a !== 'string' || !b) return false
+
+  return timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
+}
 
 export default async function handler(request: NextApiRequest, response: NextApiResponse) {
   const { secret, rpath } = request.query
 
-  if (secret !== process.env.REVALIDATE_STATIC_CACHE_TOKEN) {
+  if (!safeEqual(secret, process.env.REVALIDATE_STATIC_CACHE_TOKEN)) {
     return response.status(401).json({ message: 'Invalid token' })
   }
 
